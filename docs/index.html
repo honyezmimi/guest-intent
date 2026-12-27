@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest Intent | Hospitality routing lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#15352f;font:16px/1.45 system-ui,sans-serif}main,nav{width:min(1100px,92%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{padding:20px 0;border-bottom:1px solid #cfd6c9;font-weight:700;font-size:20px;letter-spacing:-.7px}
+a{color:inherit;font-size:14px;letter-spacing:0}i{background:#143931;color:#cefa91;border-radius:9px;padding:4px 10px;margin-right:8px}
+small,label{font:600 12px monospace;text-transform:uppercase;letter-spacing:1px}
+h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.06em;line-height:1.05;margin:35px 0 12px}
+p{margin:8px 0 18px;color:#53645e}section{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin:22px 0 16px}
+article{background:white;border:1px solid #dce1d9;border-radius:22px;padding:26px;min-width:0}
+.dark{background:#143931;color:white}.dark p{color:#c6dfd9}
+textarea,button{font:inherit;color:inherit;background:white;border-radius:12px;border:1px solid #cdd8cf;padding:10px 14px}
+textarea{display:block;width:100%;min-height:115px;resize:vertical;background:#fafbf8;font-size:21px;margin:16px 0}
+button{font-size:14px;cursor:pointer}button:hover,button:focus-visible{outline:2px solid #79a45a}
+#examples{display:flex;gap:6px;flex-wrap:wrap}#examples button{padding:7px 11px}
+#run{background:#c5f48a;width:100%;font-size:16px;font-weight:650;padding:14px;margin-top:18px;border:none}
+h2{margin:16px 0 0;font-size:31px;letter-spacing:-1px}#badge{padding:5px 12px;background:#cef495;color:#12332c;border-radius:20px;font-size:13px;font-weight:650}
+.track{height:6px;border-radius:10px;background:#41645d;margin:6px 0 11px}.fill{height:100%;border-radius:10px;background:#c8f68d}
+input{width:100%;accent-color:#235646;cursor:pointer;margin:18px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stats div{border-radius:12px;background:#eff3e9;padding:14px;font-size:14px}
+strong{display:block;font-size:26px}summary{cursor:pointer;font-weight:650;margin:16px 0}footer{margin:18px 0 42px;color:#52645c;font-size:14px}
+@media(max-width:750px){section{grid-template-columns:1fr}article{padding:18px}.stats{grid-template-columns:1fr 1fr}}
+</style>
+<nav><span><i>↗</i> Guest Intent</span><a href="https://github.com/honyezmimi/guest-intent">View source ↗</a></nav>
+<main><h1>Who should handle this?</h1><p>Test an English guest message. Explore how a model’s prediction becomes a routing decision.</p>
+<section><article><label for="msg">01 / Guest message</label>
+<textarea id="msg" maxlength="500" required>The air conditioner is broken</textarea>
+<div id="examples"></div><button id="run">Analyse message →</button></article>
+<article class="dark" aria-live="polite"><div class="row"><small>02 / Suggested team</small><span id="badge"></span></div>
+<h2 id="team"></h2><p id="why"></p><div id="scores"></div></article></section>
+<article><div class="row"><label for="threshold">03 / Minimum score for routing</label><button id="reset">Reset to 55%</button></div>
+<h2><output id="value" for="threshold"></output></h2>
+<input type="range" min="20" max="100" value="55" id="threshold">
+<p>Raise the threshold to send more messages to staff. Refund and complaint predictions always need review, as do leads under 20 percentage points.</p>
+<div class="stats" aria-live="polite" id="stats"></div>
+<details><summary>Inspect the two mistakes in the 40 fictional tests</summary><div id="errors"></div></details>
+<details><summary>How does it learn?</summary><p>The model learned from 100 labelled messages. It splits words into fragments of three to five characters. Logistic regression combines their weights to score five intents. A score is a model estimate, not a guarantee. Moving the slider changes the review policy without retraining the model.</p></details>
+</article><footer>English · Runs in your browser · No messages sent or saved · Use fictional examples only</footer></main>
+<script src="model.js"></script><script src="predict.js"></script><script src="lab.js"></script></html>

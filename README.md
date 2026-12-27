@@ -1,8 +1,8 @@
 # Guest Intent
 
-**Who should handle this guest message?** A bilingual routing lab for English, Bahasa Melayu and mixed-language hospitality enquiries.
+**Who should handle this guest message?** An English-language machine learning project that sorts hotel enquiries into five teams and flags uncertain predictions for staff review.
 
-A guest writes *“Aircond bilik rosak”*. The classifier gives maintenance the highest score. A separate policy decides whether to suggest Operations automatically or ask a staff member to check. A refund always goes through review, even when the model is confident.
+A guest writes *“The air conditioner is broken”*. The classifier gives maintenance the highest score. A separate policy decides whether to suggest Operations automatically or ask a staff member to check. A refund always goes through review, even when the model is confident.
 
 **Python · scikit-learn · FastAPI · SQLite** — Runs locally on CPU without an API key. All examples are fictional. No messages are sent or bookings changed.
 
@@ -10,13 +10,26 @@ A guest writes *“Aircond bilik rosak”*. The classifier gives maintenance the
 
 | Paste into the demo | Top prediction | Model score | What happens |
 |---|---|---:|---|
-| Nak tukar tarikh booking | Reschedule | 84.5% | Suggest Reservations |
-| Aircond bilik rosak | Maintenance | 66.8% | Suggest Operations |
-| Where is my refund? | Refund | 87.2% | Ask Finance to check |
+| Move my booking | Reschedule | 90.0% | Suggest Reservations |
+| The air conditioner is broken | Maintenance | 92.8% | Suggest Operations |
+| Where is my refund? | Refund | 89.3% | Ask Finance to check |
 
-Try **My key snapped** next. The base model gets it wrong and requests review. This is why we measure the routing decision separately from the prediction.
+Try **My key snapped** next. The model guesses maintenance correctly but scores it at just 39.6%, so a person checks it. This is why we measure the routing decision separately from the prediction.
 
-## Run locally
+## Try the browser demo
+
+Open the [interactive routing lab](https://honyezmimi.github.io/guest-intent/) or open `docs/index.html` directly after downloading the repository. No server, API key or installation is needed for this demo.
+
+Try *Can we stay this Saturday?* The model reads it as a change to an existing stay. Our fictional guest wanted to know whether there was space. Raise the minimum score from 55% to 75% and watch the same message go to review.
+
+| Policy on 40 fictional messages | Auto-routed | Staff reviews | Wrong automatic routes |
+|---|---:|---:|---:|
+| 55% minimum | 14 | 26 | 1 |
+| 75% minimum | 9 | 31 | 0 |
+
+The stricter setting caught one mistake at the cost of five additional reviews. These figures describe this sample only. A real team would need to compare the cost of review against the impact of sending a guest to the wrong department.
+
+## Run the full app locally
 
 Use Python 3.12 and Git. In a terminal, run
 
@@ -52,7 +65,7 @@ flowchart TD
 ~~~
 
 1. **Represent text.** [model.py](model.py) splits words into overlapping fragments of 3–5 characters. Shared fragments help with informal spelling. TF-IDF gives less weight to fragments common across messages.
-2. **Rank five intents.** Logistic regression learns weights from [90 hand-written training examples](examples.tsv). It fits quickly on a laptop and provides a reproducible baseline. Availability goes to Sales and complaints go to Guest care.
+2. **Rank five intents.** Logistic regression learns weights from [100 synthetic training examples](examples.tsv). It fits quickly on a laptop and provides a reproducible baseline. Availability goes to Sales and complaints go to Guest care.
 3. **Decide when to defer.** Request review if the top score is below 55%, its lead is below 20 percentage points, or the top class is refund or complaint. These are illustrative thresholds. Scores are uncalibrated and a misclassified sensitive request can still slip through.
 4. **Learn from corrections.** Select the intended label, save it and click **Retrain locally**. [app.py](app.py) combines the original training rows with saved examples and replaces the in-memory model. Restarting restores the base model. Saved labels remain in `reviews.sqlite` for the next retrain.
 
@@ -60,31 +73,42 @@ flowchart TD
 
 ~~~sh
 python evaluate.py
-python -m unittest -v
+python -m unittest test_app
 ~~~
 
-| Base model on [30 held-out examples](holdout.tsv) | Result |
+| Base model on [40 held-out examples](holdout.tsv) | Result |
 |---|---:|
-| Correct top prediction | 26/30 |
-| Accuracy | 86.7% |
-| Macro F1, equal weight per intent | 0.873 |
-| Eligible for automatic routing | 14/30 |
-| Sent for review | 16/30 |
-| Incorrect automatic routes | 0/14 |
+| Correct top prediction | 38/40 |
+| Accuracy | 95.0% |
+| Macro F1, equal weight per intent | 0.950 |
+| Eligible for automatic routing | 14/40 |
+| Sent for review | 26/40 |
+| Incorrect automatic routes | 1/14 |
 
-All four errors were flagged for review in this small test. The model confused an extension request in Malay with a refund and predicted rescheduling for three messages about availability, a broken key and unanswered calls. [evaluate.py](evaluate.py) prints every miss.
+One mistake passed the default routing rule. The other, *please send a plumber*, was classified as refund and held for review. [evaluate.py](evaluate.py) prints both failures.
 
-The test set contains six synthetic messages per class. Similar vocabulary across splits may inflate results. Zero errors on 14 routes gives little evidence about real traffic. Exact test texts are blocked from feedback, but repeated tuning on these examples will bias the results. Collect a separate, consented test set before making performance claims.
+The test set contains eight synthetic English messages per class. Similar vocabulary across splits may inflate results. The model assumes one intent per message and has no reliable language detector. It has never been validated on real guest traffic. Exact test texts are blocked from feedback, but repeated tuning on these examples will bias the results.
 
 ## First coding exercise
 
-Open [model.py](model.py) and find `MIN_SCORE`. Before editing it, predict what happens to *Aircond bilik rosak* if you raise the threshold from 0.55 to 0.70. Run `python evaluate.py` again. Which changed, prediction accuracy or the number of messages going to staff? Restore 0.55 before running the original tests.
+Find `MIN_SCORE` in [model.py](model.py). Predict what happens if you change it from 0.55 to 0.75. Run `python evaluate.py` again. Did the number of correct predictions change or just the number of staff reviews? Restore 0.55 afterwards.
+
+## Reproduce the browser version
+
+The static demo keeps messages on the device and uses a frozen model. [export_demo.py](export_demo.py) exports the learned weights and vocabulary. [predict.js](docs/predict.js) reproduces the Python feature calculation and scoring. Install Node.js alongside Python to run the parity test. No npm packages are needed.
+
+~~~sh
+python export_demo.py
+python -m unittest -v
+~~~
+
+The parity test checks all five scores and the review decision on 125 inputs. To run only the Python app tests, use `python -m unittest test_app`.
 
 ## API and storage
 
 | Endpoint | Purpose |
 |---|---|
-| POST /predict | Submit `{"text":"Ada bilik kosong?"}` to see scores, team and review reasons |
+| POST /predict | Submit `{"text":"Any rooms available?"}` to see scores, team and review reasons |
 | POST /review | Save `{"text":"The handle snapped","label":"maintenance"}` |
 | POST /retrain | Fit with local reviews and return updated evaluation metrics |
 | GET /baseline | Inspect the original evaluation and failure cases |

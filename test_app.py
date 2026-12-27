@@ -21,7 +21,7 @@ class TestGuestIntent(unittest.TestCase):
         self.assertFalse(keys("examples.tsv") & keys("holdout.tsv"))
 
     def test_routing(self):
-        r = self.client.post("/predict", json={"text": "Aircond bilik rosak"}).json()
+        r = self.client.post("/predict", json={"text": "The air conditioner is broken"}).json()
         self.assertEqual(r["team"], "Operations")
         self.assertAlmostEqual(sum(r["scores"].values()), 1)
         self.assertFalse(r["review"])
