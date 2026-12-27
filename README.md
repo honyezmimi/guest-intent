@@ -1,8 +1,38 @@
 # Guest Intent
 
-**Who should handle this guest message?** An English-language machine learning project that sorts hotel enquiries into five teams and flags uncertain predictions for staff review.
+**Who should handle this request?** Guest Intent reads an English message, recommends the right team and flags cases that need a person to check them. The same workflow can help teams manage requests in **hotels, serviced apartments, office buildings and airport terminals**.
 
-A guest writes *“The air conditioner is broken”*. The classifier gives maintenance the highest score. A separate policy decides whether to suggest Operations automatically or ask a staff member to check. A refund always goes through review, even when the model is confident.
+[Try the interactive demo](https://honyezmimi.github.io/guest-intent/) · [See the model results](#evaluation)
+
+## From a guest message to the right team
+
+A guest writes *“The air conditioner is broken.”* Guest Intent identifies a maintenance issue and suggests Operations. A staff member handles the repair and replies to the guest.
+
+```mermaid
+flowchart TD
+    A[Guest sends a message] --> B[Guest Intent AI]
+    B -->|Maintenance| C[Operations]
+    B -->|Refund| D[Finance]
+    B -->|Change of dates| E[Reservations]
+    B -->|Availability| F[Sales]
+    B -->|Complaint| G[Guest Care]
+```
+
+The diagram shows **team recommendations**. The demo simulates routing. It does not forward messages, create tickets or reply to guests. Refund and complaint predictions always require staff review.
+
+## Beyond hotels
+
+A guest, tenant or terminal employee might all report a broken air conditioner. The team responsible depends on where the problem occurs.
+
+| Setting | Example request | Suggested team |
+|---|---|---|
+| Serviced apartment | “The washing machine in Unit 12 is leaking.” | Property maintenance |
+| Office building | “The meeting room on Level 4 is too warm.” | Facilities management |
+| Airport terminal | “The tap near Gate B12 keeps dripping.” | Terminal maintenance |
+| University residence | “My room key no longer works.” | Residence services |
+| Shopping centre | “The food court bins are full.” | Cleaning services |
+
+**Current scope.** The model was trained and tested on fictional hotel enquiries. To adapt it to another setting, define the local teams, label representative requests, retrain the model and test the routing rules with staff. The airport example covers routine building upkeep only. Emergency and safety-critical reports require established reporting procedures.
 
 **Python · scikit-learn · FastAPI · SQLite** — Runs locally on CPU without an API key. All examples are fictional. No messages are sent or bookings changed.
 
