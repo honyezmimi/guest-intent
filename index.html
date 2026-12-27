@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest Intent · Routing lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#172f2e;font:16px/1.5 system-ui,sans-serif}
+main,nav{width:min(1080px,92%);margin:auto}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{padding:22px 0;border-bottom:1px solid #cdd5cb}b{letter-spacing:-.6px;font-size:21px}
+i{display:inline-block;background:#173e36;color:#cef292;padding:4px 10px;border-radius:10px;margin-right:8px}
+small,label{font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.055em;line-height:1.1;margin:40px 0 10px}
+p{color:#50605b;margin:8px 0 18px}section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 16px}
+article,details{padding:26px;border:1px solid #dbe0d7;border-radius:20px;background:white;min-width:0}
+article+article{background:#163b35;color:white}article+article p{color:#c2dcd1}
+textarea,button,select{font:inherit;color:inherit;border-radius:10px;border:1px solid #d3dbd5;padding:10px 14px;background:white}
+textarea{display:block;width:100%;resize:vertical;margin:16px 0;font-size:21px;background:#fafbf8;min-height:128px}
+button,summary,select{cursor:pointer}button:hover{outline:2px solid #88bb64}button{font-size:14px;font-weight:600}
+#samples{display:flex;flex-wrap:wrap;gap:6px}#samples button{padding:7px 11px;font-weight:450}
+.primary{background:#caf48a;border:0;padding:14px;width:100%;margin-top:20px;color:#12352e;font-size:16px}
+h2{font-size:32px;margin:18px 0 0;letter-spacing:-1px}#badge{background:#d1f6a3;color:#17382f;padding:5px 12px;border-radius:30px;font-weight:bold;font-size:13px}
+.bar{height:6px;background:#42635a;margin:6px 0 12px;border-radius:9px}.bar div{height:100%;background:#cdf392;border-radius:9px}
+#review{flex-wrap:wrap}#status{font-weight:600;min-height:24px;margin:10px 0}
+details{margin:12px auto 40px}summary{font-weight:650}#metrics{white-space:pre-line}
+@media(max-width:750px){section{grid-template-columns:1fr}article,details{padding:18px}nav small{font-size:10px}}
+</style>
+<nav><b><i>↗</i> Guest Intent</b><small>EN + BM · Local demo</small></nav>
+<main><h1>Who should handle this?</h1>
+<p>Try a fictional guest message. See the model’s best guess and decide whether a person should check it.</p>
+<section><article>
+<label for="msg">01 / Guest message</label>
+<textarea id="msg" maxlength="500">Aircond bilik rosak</textarea>
+<div id="samples"></div><button class="primary" id="run">Analyse message →</button>
+</article><article aria-live="polite">
+<div class="line"><small>02 / Suggested route</small><span id="badge"></span></div>
+<h2 id="team"></h2><p id="reason"></p><div id="scores"></div>
+</article></section>
+<article><div class="line" id="review"><label for="label">03 / Staff decision</label><select id="label"></select>
+<button id="save">Save label</button><button id="fit">Retrain locally</button></div>
+<p id="status" role="status"></p><small>Use fictional data only · Saved labels stay in local SQLite</small></article>
+<details><summary>Base model results &amp; mistakes</summary><p id="metrics"></p></details></main>
+<script>
+const el=id=>document.getElementById(id);
+let analysed='',version=0;
+async function api(path,body){
+ const res=await fetch('/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ const data=await res.json();
+ if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:'Enter a message first.');
+ return data;
+}
+function invalidate(){
+ version++; analysed='';el('save').disabled=true;
+ for(const id of ['team','reason','badge','scores','label','status'])el(id).replaceChildren();
+}
+async function run(){
+ invalidate();const ticket=version,text=el('msg').value.trim();
+ const r=await api('predict',{text});if(ticket!==version)return;
+ analysed=text;el('save').disabled=false;
+ el('team').textContent=r.team;el('badge').textContent=r.review?'Review required':'Auto-route demo';
+ el('badge').style.background=r.review?'#ffdbac':'#caf48a';
+ el('reason').textContent=r.reasons.join(' · ')||'Score and lead both pass the routing rules.';
+ for(const [name,value] of Object.entries(r.scores).sort((a,b)=>b[1]-a[1])){
+  el('label').add(new Option(name,name));
+  const pct=(100*value).toFixed(1)+'%';
+  el('scores').insertAdjacentHTML('beforeend','<div class="line">'+name+'<span>'+pct+'</span></div><div class="bar"><div style="width:'+pct+'"></div></div>');
+ }
+}
+const safe=fn=>()=>fn().catch(e=>el('status').textContent=e.message);
+el('msg').oninput=invalidate;el('run').onclick=safe(run);
+for(const s of ['Nak tukar tarikh booking','Where is my refund?','Ada bilik kosong?','My key snapped','Terrible service']){
+ const btn=document.createElement('button');btn.textContent=s;
+ btn.onclick=safe(()=>{el('msg').value=s;return run()});el('samples').append(btn);
+}
+el('save').onclick=safe(async()=>{
+ const data=await api('review',{text:analysed,label:el('label').value});
+ el('status').textContent=data.saved+' unique reviews saved. Retrain to apply them.';
+});
+el('fit').onclick=safe(async()=>{
+ const r=await api('retrain',{});await run();
+ el('status').textContent='Applied '+r.examples+' reviews · Test macro F1 '+r.candidate.macro_f1+' · Restart to restore the base model.';
+});
+safe(async()=>{
+ await run();const b=await api('baseline');
+ el('metrics').textContent=b.total+' synthetic tests · Macro F1 '+b.macro_f1+' · '+b.routed+' auto-routed · '+b.reviewed+' reviewed\n\n'+b.misses.map(x=>x.message+' → '+x.predicted+' (expected '+x.expected+')').join('\n');
+})();
+</script></html>
